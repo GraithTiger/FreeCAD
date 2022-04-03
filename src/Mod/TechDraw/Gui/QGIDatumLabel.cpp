@@ -139,7 +139,7 @@ void QGIDatumLabel::snapPosition(QPointF& pos)
 
     // We only have snap for distances constraints
     std::string type = dim->Type.getValueAsString();
-    if(type != "Distance" && type != "DistanceX" && type != "DistanceY") {
+    if(!dim->Type.isOneOf({"Distance", "DistanceX", "DistanceY", "OrdinateX", "OrdinateY"})) {
         return;
     }
 
@@ -149,13 +149,13 @@ void QGIDatumLabel::snapPosition(QPointF& pos)
     Base::Vector3d p2_3d = Rez::guiX(pp.second());
     Base::Vector2d p1 = Base::Vector2d(p1_3d.x, p1_3d.y);
     Base::Vector2d p2 = Base::Vector2d(p2_3d.x, p2_3d.y);
-    if (type == "DistanceX") {
+    if (dim->Type.isOneOf({"DistanceX", "OrdinateX"})) {
         p2 = Base::Vector2d(p2.x, p1.y);
     }
-    else if (type == "DistanceY") {
+    else if (dim->Type.isOneOf({"DistanceY", "OrdinateY"})) {
         p2 = Base::Vector2d(p1.x, p2.y);
     }
-    Base::Vector2d mid = (p1 + p2) * 0.5;
+    Base::Vector2d snapPoint = (dim->Type.isOneOf({"OrdinateX", "OrdinateY"}) ? p2 : (p1 + p2) * 0.5);
     Base::Vector2d dir = p2 - p1;
     Base::Vector2d normal = Base::Vector2d(-dir.y, dir.x);
 
@@ -164,8 +164,8 @@ void QGIDatumLabel::snapPosition(QPointF& pos)
     Base::Vector2d posV = Base::Vector2d(pos.x(), pos.y()) + toCenter;
 
     Base::Vector2d projPnt;
-    projPnt.ProjectToLine(posV - mid, normal);
-    projPnt = projPnt + mid;
+    projPnt.ProjectToLine(posV - snapPoint, normal);
+    projPnt = projPnt + snapPoint;
 
     if ((projPnt - posV).Length() < dimSpacing * snapPercent) {
         posV = projPnt;
@@ -175,7 +175,7 @@ void QGIDatumLabel::snapPosition(QPointF& pos)
 
     // 2 - We check for coord/chain dimensions to offer proper snapping
     auto* qgiv = dynamic_cast<QGIView*>(qgivd->parentItem());
-    if (qgiv) {
+    if (qgiv && !dim->Type.isOneOf({"OrdinateX", "OrdinateY"})) {
         auto* dvp = dynamic_cast<TechDraw::DrawViewPart*>(qgiv->getViewObject());
         if (dvp) {
             snapPercent = 0.2;

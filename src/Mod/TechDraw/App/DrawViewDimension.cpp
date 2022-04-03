@@ -93,6 +93,8 @@ const char* DrawViewDimension::TypeEnums[] = {"Distance",
                                               "DistanceX",
                                               "DistanceY",
                                               "DistanceZ",
+                                              "OrdinateX",
+                                              "OrdinateY",
                                               "Radius",
                                               "Diameter",
                                               "Angle",
@@ -489,7 +491,7 @@ App::DocumentObjectExecReturn* DrawViewDimension::execute()
     // we have either or both valid References3D and References2D
     ReferenceVector references = getEffectiveReferences();
 
-    if (Type.isValue("Distance") || Type.isValue("DistanceX") || Type.isValue("DistanceY")) {
+    if (Type.isOneOf({"Distance", "DistanceX", "DistanceY", "OrdinateX", "OrdinateY"})) {
         if (getRefType() == RefType::oneEdge) {
             m_linearPoints = getPointsOneEdge(references);
         }
@@ -694,7 +696,7 @@ double DrawViewDimension::getTrueDimValue() const
 {
     double result = 0.0;
 
-    if (Type.isValue("Distance") || Type.isValue("DistanceX") || Type.isValue("DistanceY")) {
+    if (Type.isOneOf({"Distance", "DistanceX", "DistanceY", "OrdinateX", "OrdinateY"})) {
         result = measurement->length();
     }
     else if (Type.isValue("Radius")) {
@@ -721,7 +723,7 @@ double DrawViewDimension::getProjectedDimValue() const
     double result = 0.0;
     double scale = getViewPart()->getScale();
 
-    if (Type.isValue("Distance") || Type.isValue("DistanceX") || Type.isValue("DistanceY")) {
+    if (Type.isOneOf({"Distance", "DistanceX", "DistanceY", "OrdinateX", "OrdinateY"})) {
         pointPair pts = getLinearPoints();
         auto dbv = freecad_cast<DrawBrokenView*>(getViewPart());
         if (dbv)  {
@@ -744,7 +746,7 @@ double DrawViewDimension::getProjectedDimValue() const
         if (Type.isValue("Distance")) {
             result = dimVec.Length() / scale;
         }
-        else if (Type.isValue("DistanceX")) {
+        else if (Type.isOneOf({"DistanceX", "OrdinateX"})) {
             result = fabs(dimVec.x) / scale;
         }
         else {
@@ -1794,7 +1796,7 @@ bool DrawViewDimension::validateReferenceForm() const
         return false;
     }
 
-    if (Type.isValue("Distance") || Type.isValue("DistanceX") || Type.isValue("DistanceY")) {
+    if (Type.isOneOf({"Distance", "DistanceX", "DistanceY", "OrdinateX", "OrdinateY"})) {
         if (getRefType() == RefType::oneEdge) {
             if (references.size() != 1) {
                 return false;
